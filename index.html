@@ -1,0 +1,2590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Permeate — Intelligent Urban Permeability Infrastructure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root {
+  --bg-void: #030508;
+  --bg-deep: #060b10;
+  --bg-card: rgba(8,18,28,0.85);
+  --bg-glass: rgba(12,28,44,0.6);
+  --green-primary: #00e676;
+  --green-dim: #00c853;
+  --green-glow: rgba(0,230,118,0.15);
+  --green-trace: rgba(0,230,118,0.06);
+  --blue-accent: #00b0ff;
+  --amber-alert: #ffab00;
+  --red-danger: #ff1744;
+  --text-primary: #e8f4f0;
+  --text-secondary: rgba(232,244,240,0.55);
+  --text-muted: rgba(232,244,240,0.3);
+  --border-subtle: rgba(0,230,118,0.12);
+  --border-glow: rgba(0,230,118,0.35);
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-serif: 'Playfair Display', serif;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+html{scroll-behavior:smooth;overflow-x:hidden}
+
+body{
+  background:var(--bg-void);
+  color:var(--text-primary);
+  font-family:var(--font-display);
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* === CUSTOM CURSOR === */
+#cursor{
+  position:fixed;
+  width:12px;height:12px;
+  background:var(--green-primary);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:99999;
+  transition:transform 0.1s ease;
+  mix-blend-mode:difference;
+}
+#cursor-ring{
+  position:fixed;
+  width:36px;height:36px;
+  border:1px solid rgba(0,230,118,0.5);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:99998;
+  transition:all 0.15s ease;
+}
+
+/* === LOADING SCREEN === */
+#loader{
+  position:fixed;inset:0;
+  background:var(--bg-void);
+  z-index:9999;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  transition:opacity 0.8s ease, visibility 0.8s ease;
+}
+#loader.hidden{opacity:0;visibility:hidden}
+.loader-logo{
+  font-family:var(--font-display);
+  font-size:clamp(24px,4vw,48px);
+  font-weight:800;
+  letter-spacing:0.3em;
+  color:var(--green-primary);
+  margin-bottom:40px;
+  text-transform:uppercase;
+}
+.loader-bar-wrap{
+  width:280px;height:2px;
+  background:rgba(0,230,118,0.1);
+  border-radius:2px;overflow:hidden;
+}
+.loader-bar{
+  height:100%;width:0%;
+  background:var(--green-primary);
+  border-radius:2px;
+  transition:width 0.05s linear;
+  box-shadow:0 0 12px var(--green-primary);
+}
+.loader-text{
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--text-muted);
+  margin-top:16px;
+  letter-spacing:0.15em;
+}
+
+/* === NAVBAR === */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:1000;
+  padding:20px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(to bottom, rgba(3,5,8,0.95) 0%, transparent 100%);
+  backdrop-filter:blur(0px);
+  transition:all 0.4s ease;
+}
+nav.scrolled{
+  background:rgba(3,5,8,0.92);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border-subtle);
+  padding:14px 48px;
+}
+.nav-logo{
+  font-size:18px;font-weight:800;
+  letter-spacing:0.15em;text-transform:uppercase;
+  color:var(--green-primary);
+  text-decoration:none;
+  display:flex;align-items:center;gap:10px;
+}
+.nav-logo-dot{
+  width:8px;height:8px;
+  background:var(--green-primary);
+  border-radius:50%;
+  box-shadow:0 0 10px var(--green-primary);
+  animation:pulse-dot 2s ease infinite;
+}
+@keyframes pulse-dot{
+  0%,100%{box-shadow:0 0 6px var(--green-primary);}
+  50%{box-shadow:0 0 20px var(--green-primary),0 0 40px rgba(0,230,118,0.3);}
+}
+.nav-links{
+  display:flex;align-items:center;gap:36px;
+  list-style:none;
+}
+.nav-links a{
+  font-size:13px;font-weight:600;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--text-secondary);
+  text-decoration:none;
+  transition:color 0.2s ease;
+  position:relative;
+}
+.nav-links a::after{
+  content:'';
+  position:absolute;bottom:-4px;left:0;right:0;
+  height:1px;background:var(--green-primary);
+  transform:scaleX(0);transition:transform 0.3s ease;
+}
+.nav-links a:hover{color:var(--green-primary);}
+.nav-links a:hover::after{transform:scaleX(1);}
+.nav-cta{
+  background:var(--green-primary);
+  color:#000!important;
+  padding:10px 22px;
+  border-radius:3px;
+  font-weight:700!important;
+  transition:all 0.3s ease!important;
+  box-shadow:0 0 20px rgba(0,230,118,0.2);
+}
+.nav-cta:hover{box-shadow:0 0 30px rgba(0,230,118,0.5)!important;transform:translateY(-1px);}
+.nav-cta::after{display:none!important;}
+
+/* === HERO === */
+#hero{
+  position:relative;
+  height:100vh;min-height:700px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  overflow:hidden;
+}
+#hero-canvas{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  z-index:0;
+}
+.hero-overlay{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at center bottom, rgba(0,230,118,0.04) 0%, var(--bg-void) 70%);
+  z-index:1;
+}
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+  background-size:60px 60px;
+  z-index:1;
+  mask-image:radial-gradient(ellipse at center, black 30%, transparent 80%);
+}
+.hero-content{
+  position:relative;z-index:2;
+  text-align:center;
+  max-width:900px;padding:0 24px;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1px solid var(--border-glow);
+  padding:7px 18px;
+  border-radius:2px;
+  font-family:var(--font-mono);
+  font-size:11px;letter-spacing:0.2em;
+  color:var(--green-primary);
+  text-transform:uppercase;
+  margin-bottom:32px;
+  background:rgba(0,230,118,0.05);
+  backdrop-filter:blur(10px);
+}
+.hero-badge-dot{width:6px;height:6px;background:var(--green-primary);border-radius:50%;animation:pulse-dot 1.5s ease infinite;}
+.hero-title{
+  font-size:clamp(48px,8vw,100px);
+  font-weight:800;
+  line-height:0.95;
+  letter-spacing:-0.03em;
+  margin-bottom:24px;
+}
+.hero-title .line-green{color:var(--green-primary);text-shadow:0 0 60px rgba(0,230,118,0.3);}
+.hero-title .line-dim{color:var(--text-secondary);}
+.hero-subtitle{
+  font-size:clamp(14px,1.8vw,18px);
+  color:var(--text-secondary);
+  line-height:1.7;
+  max-width:600px;
+  margin:0 auto 48px;
+  font-weight:400;
+}
+.hero-search{
+  display:flex;gap:0;
+  max-width:560px;margin:0 auto 40px;
+  background:var(--bg-card);
+  border:1px solid var(--border-glow);
+  border-radius:4px;
+  overflow:hidden;
+  box-shadow:0 0 40px rgba(0,230,118,0.1), 0 20px 60px rgba(0,0,0,0.5);
+  backdrop-filter:blur(20px);
+}
+.hero-search input{
+  flex:1;
+  background:transparent;
+  border:none;outline:none;
+  padding:18px 24px;
+  font-family:var(--font-display);
+  font-size:15px;
+  color:var(--text-primary);
+}
+.hero-search input::placeholder{color:var(--text-muted);}
+.hero-search button{
+  background:var(--green-primary);
+  border:none;
+  padding:18px 28px;
+  color:#000;
+  font-family:var(--font-display);
+  font-weight:700;font-size:13px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  cursor:none;
+  transition:background 0.2s;
+  white-space:nowrap;
+}
+.hero-search button:hover{background:var(--green-dim);}
+.hero-stats{
+  display:flex;align-items:center;justify-content:center;
+  gap:48px;
+  flex-wrap:wrap;
+}
+.hero-stat{text-align:center;}
+.hero-stat-num{
+  font-size:clamp(24px,4vw,38px);
+  font-weight:800;
+  color:var(--green-primary);
+  display:block;
+  font-variant-numeric:tabular-nums;
+}
+.hero-stat-label{
+  font-family:var(--font-mono);
+  font-size:11px;letter-spacing:0.15em;
+  color:var(--text-muted);
+  text-transform:uppercase;
+}
+.hero-stat-div{width:1px;height:40px;background:var(--border-subtle);}
+.hero-scroll{
+  position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
+  z-index:2;
+  display:flex;flex-direction:column;align-items:center;
+  gap:8px;
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.2em;color:var(--text-muted);
+  text-transform:uppercase;
+  animation:float 3s ease infinite;
+}
+@keyframes float{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(-8px);}}
+.hero-scroll-line{width:1px;height:40px;background:linear-gradient(to bottom, var(--green-primary), transparent);}
+
+/* === FLOOD ALERT BANNER === */
+#alert-banner{
+  background:linear-gradient(135deg, rgba(255,23,68,0.12) 0%, rgba(255,171,0,0.08) 100%);
+  border-top:1px solid rgba(255,23,68,0.3);
+  border-bottom:1px solid rgba(255,23,68,0.2);
+  padding:14px 48px;
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  font-family:var(--font-mono);font-size:12px;
+  letter-spacing:0.1em;
+  flex-wrap:wrap;text-align:center;
+}
+.alert-dot{width:8px;height:8px;background:var(--red-danger);border-radius:50%;animation:pulse-dot 1s infinite;flex-shrink:0;}
+.alert-text{color:rgba(255,100,100,0.9);}
+.alert-em{color:var(--amber-alert);font-weight:500;}
+
+/* === SECTIONS === */
+section{padding:120px 0;}
+.container{max-width:1240px;margin:0 auto;padding:0 48px;}
+
+.section-eyebrow{
+  font-family:var(--font-mono);
+  font-size:11px;letter-spacing:0.3em;
+  color:var(--green-primary);
+  text-transform:uppercase;
+  margin-bottom:16px;
+  display:flex;align-items:center;gap:12px;
+}
+.section-eyebrow::before{
+  content:'';display:block;
+  width:32px;height:1px;background:var(--green-primary);
+}
+.section-title{
+  font-size:clamp(32px,5vw,58px);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:-0.02em;
+  margin-bottom:20px;
+}
+.section-subtitle{
+  font-size:17px;
+  color:var(--text-secondary);
+  line-height:1.7;
+  max-width:560px;
+}
+
+/* === 3D ENGINE SECTION === */
+#engine{background:var(--bg-void);}
+.engine-layout{
+  display:grid;
+  grid-template-columns:340px 1fr;
+  gap:32px;align-items:start;
+  margin-top:64px;
+}
+#threejs-viewport{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;
+  aspect-ratio:1/1;
+  overflow:hidden;
+  position:relative;
+}
+#three-canvas{width:100%;height:100%;display:block;}
+.viewport-overlay{
+  position:absolute;inset:0;
+  pointer-events:none;
+}
+.viewport-corner{
+  position:absolute;width:20px;height:20px;
+  border-color:var(--green-primary);border-style:solid;
+  opacity:0.7;
+}
+.viewport-corner.tl{top:12px;left:12px;border-width:2px 0 0 2px;}
+.viewport-corner.tr{top:12px;right:12px;border-width:2px 2px 0 0;}
+.viewport-corner.bl{bottom:12px;left:12px;border-width:0 0 2px 2px;}
+.viewport-corner.br{bottom:12px;right:12px;border-width:0 2px 2px 0;}
+.viewport-label{
+  position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--green-primary);letter-spacing:0.2em;
+  background:rgba(0,0,0,0.6);padding:4px 12px;border-radius:2px;
+}
+.engine-controls{
+  display:flex;flex-direction:column;gap:16px;
+}
+.engine-header{margin-bottom:8px;}
+.control-group{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;
+  padding:20px;
+}
+.control-group-title{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.2em;color:var(--green-primary);
+  text-transform:uppercase;margin-bottom:16px;
+  padding-bottom:10px;border-bottom:1px solid var(--border-subtle);
+}
+.layer-toggle{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px solid var(--border-subtle);
+}
+.layer-toggle:last-child{border-bottom:none;padding-bottom:0;}
+.layer-info{display:flex;align-items:center;gap:12px;}
+.layer-color{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+.layer-name{font-size:13px;font-weight:600;}
+.layer-depth{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);}
+.toggle{
+  position:relative;width:40px;height:22px;
+  background:rgba(0,230,118,0.1);
+  border:1px solid var(--border-glow);
+  border-radius:11px;cursor:none;
+  transition:background 0.3s;
+}
+.toggle.on{background:rgba(0,230,118,0.3);}
+.toggle::after{
+  content:'';position:absolute;
+  width:16px;height:16px;background:var(--text-muted);
+  border-radius:50%;top:2px;left:2px;
+  transition:all 0.3s ease;
+}
+.toggle.on::after{background:var(--green-primary);left:20px;box-shadow:0 0 8px var(--green-primary);}
+.rain-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.rain-btn{
+  flex:1;padding:10px 8px;
+  background:rgba(0,176,255,0.05);
+  border:1px solid rgba(0,176,255,0.2);
+  border-radius:4px;
+  color:var(--blue-accent);
+  font-family:var(--font-mono);font-size:11px;
+  letter-spacing:0.1em;cursor:none;
+  transition:all 0.2s;text-align:center;
+  min-width:70px;
+}
+.rain-btn:hover,.rain-btn.active{
+  background:rgba(0,176,255,0.15);
+  border-color:var(--blue-accent);
+  box-shadow:0 0 15px rgba(0,176,255,0.2);
+}
+.rain-intensity-bar{
+  height:4px;background:rgba(0,176,255,0.1);
+  border-radius:2px;margin-top:10px;overflow:hidden;
+}
+.rain-intensity-fill{
+  height:100%;background:var(--blue-accent);
+  border-radius:2px;transition:width 0.5s ease;
+  box-shadow:0 0 8px var(--blue-accent);
+}
+.absorption-meter{
+  display:flex;flex-direction:column;gap:8px;
+}
+.absorption-row{
+  display:flex;align-items:center;gap:10px;
+}
+.absorption-label{
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--text-muted);width:90px;flex-shrink:0;
+  text-transform:uppercase;letter-spacing:0.1em;
+}
+.absorption-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;}
+.absorption-bar{height:100%;border-radius:3px;transition:width 1s ease;}
+.absorption-val{
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--text-secondary);width:36px;text-align:right;
+}
+.export-btn{
+  width:100%;padding:14px;
+  background:transparent;
+  border:1px solid var(--border-glow);
+  color:var(--green-primary);
+  font-family:var(--font-display);font-weight:700;
+  font-size:13px;letter-spacing:0.08em;
+  text-transform:uppercase;cursor:none;
+  border-radius:4px;
+  transition:all 0.3s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.export-btn:hover{
+  background:var(--green-glow);
+  box-shadow:0 0 20px rgba(0,230,118,0.15);
+}
+
+/* === FINANCIAL ENGINE === */
+#finance{
+  background:linear-gradient(to bottom, var(--bg-void) 0%, var(--bg-deep) 50%, var(--bg-void) 100%);
+}
+.finance-layout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:32px;margin-top:64px;
+  align-items:start;
+}
+.finance-input-panel{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;padding:36px;
+}
+.finance-output-panel{
+  display:flex;flex-direction:column;gap:20px;
+}
+.input-group{margin-bottom:24px;}
+.input-label{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.2em;color:var(--green-primary);
+  text-transform:uppercase;margin-bottom:10px;display:block;
+}
+.input-field{
+  width:100%;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border-subtle);
+  border-radius:4px;
+  padding:14px 18px;
+  font-family:var(--font-display);font-size:16px;
+  color:var(--text-primary);
+  outline:none;
+  transition:border-color 0.2s;
+}
+.input-field:focus{border-color:var(--green-primary);}
+.input-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.preset-btns{display:flex;gap:8px;margin-top:10px;}
+.preset-btn{
+  padding:6px 14px;
+  background:transparent;
+  border:1px solid var(--border-subtle);
+  border-radius:3px;
+  color:var(--text-muted);
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.1em;cursor:none;
+  transition:all 0.2s;
+}
+.preset-btn:hover,.preset-btn.active{
+  border-color:var(--green-primary);
+  color:var(--green-primary);background:var(--green-trace);
+}
+.calculate-btn{
+  width:100%;padding:18px;
+  background:var(--green-primary);
+  border:none;border-radius:4px;
+  color:#000;font-family:var(--font-display);
+  font-weight:800;font-size:15px;
+  letter-spacing:0.05em;cursor:none;
+  transition:all 0.3s;
+  text-transform:uppercase;
+  box-shadow:0 4px 20px rgba(0,230,118,0.2);
+}
+.calculate-btn:hover{box-shadow:0 4px 30px rgba(0,230,118,0.4);transform:translateY(-1px);}
+
+.result-card{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;padding:28px;
+  transition:border-color 0.3s;
+}
+.result-card.highlight{border-color:var(--green-primary);box-shadow:0 0 30px rgba(0,230,118,0.08);}
+.result-card-title{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.2em;color:var(--text-muted);
+  text-transform:uppercase;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.result-card-title::before{content:'';display:block;width:6px;height:6px;border-radius:50%;background:var(--green-primary);}
+.result-value{
+  font-size:clamp(28px,4vw,42px);
+  font-weight:800;color:var(--green-primary);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-0.02em;
+}
+.result-unit{font-size:16px;font-weight:400;color:var(--text-secondary);}
+.result-breakdown{
+  margin-top:16px;
+  border-top:1px solid var(--border-subtle);
+  padding-top:16px;
+}
+.breakdown-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 0;
+  font-size:13px;
+  border-bottom:1px solid rgba(255,255,255,0.03);
+}
+.breakdown-row:last-child{border-bottom:none;}
+.breakdown-item{color:var(--text-secondary);}
+.breakdown-val{font-family:var(--font-mono);font-weight:500;color:var(--text-primary);}
+
+.comparison-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:12px;margin-top:12px;
+}
+.compare-card{
+  padding:20px;border-radius:6px;
+  border:1px solid;
+}
+.compare-card.grey{
+  background:rgba(100,100,120,0.08);
+  border-color:rgba(100,100,120,0.25);
+}
+.compare-card.green{
+  background:rgba(0,230,118,0.05);
+  border-color:rgba(0,230,118,0.2);
+}
+.compare-type{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.15em;text-transform:uppercase;
+  margin-bottom:10px;
+}
+.compare-card.grey .compare-type{color:rgba(150,150,180,0.7);}
+.compare-card.green .compare-type{color:var(--green-primary);}
+.compare-price{font-size:22px;font-weight:800;margin-bottom:4px;}
+.compare-card.grey .compare-price{color:rgba(200,200,220,0.9);}
+.compare-card.green .compare-price{color:var(--green-primary);}
+.compare-note{font-size:11px;color:var(--text-muted);}
+
+/* === MAJI-MAP === */
+#majimap{background:var(--bg-void);}
+.map-layout{
+  margin-top:64px;
+}
+.map-container{
+  position:relative;
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;
+  overflow:hidden;
+  height:550px;
+}
+#maji-canvas{width:100%;height:100%;display:block;}
+.map-ui-overlay{
+  position:absolute;inset:0;
+  pointer-events:none;
+}
+.map-legend{
+  position:absolute;bottom:20px;right:20px;
+  background:rgba(6,11,16,0.9);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;padding:16px;
+  backdrop-filter:blur(20px);
+  pointer-events:all;
+  min-width:180px;
+}
+.legend-title{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.2em;color:var(--green-primary);
+  text-transform:uppercase;margin-bottom:12px;
+}
+.legend-item{
+  display:flex;align-items:center;gap:10px;
+  font-size:12px;color:var(--text-secondary);
+  margin-bottom:8px;
+}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.map-report-btn{
+  position:absolute;top:20px;right:20px;
+  background:rgba(6,11,16,0.9);
+  border:1px solid var(--border-glow);
+  color:var(--green-primary);
+  padding:12px 20px;
+  border-radius:4px;
+  font-family:var(--font-mono);font-size:11px;
+  letter-spacing:0.15em;text-transform:uppercase;
+  cursor:none;pointer-events:all;
+  transition:all 0.2s;
+  backdrop-filter:blur(20px);
+}
+.map-report-btn:hover{background:var(--green-glow);}
+.map-heatmap-toggle{
+  position:absolute;top:20px;left:20px;
+  display:flex;gap:8px;
+  pointer-events:all;
+}
+.map-layer-btn{
+  padding:10px 16px;
+  background:rgba(6,11,16,0.9);
+  border:1px solid var(--border-subtle);
+  color:var(--text-secondary);
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.15em;text-transform:uppercase;
+  border-radius:4px;cursor:none;
+  transition:all 0.2s;
+  backdrop-filter:blur(20px);
+}
+.map-layer-btn.active{
+  border-color:var(--green-primary);
+  color:var(--green-primary);
+  background:rgba(0,230,118,0.08);
+}
+
+.map-stats-row{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:16px;margin-top:20px;
+}
+.map-stat-card{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;padding:20px;
+  text-align:center;
+}
+.map-stat-val{
+  font-size:28px;font-weight:800;
+  color:var(--green-primary);
+  display:block;margin-bottom:4px;
+}
+.map-stat-label{
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--text-muted);letter-spacing:0.1em;
+  text-transform:uppercase;
+}
+
+/* === MARKETPLACE === */
+#marketplace{
+  background:linear-gradient(to bottom, var(--bg-void), var(--bg-deep));
+}
+.marketplace-tabs{
+  display:flex;gap:4px;
+  margin-top:48px;margin-bottom:32px;
+  background:rgba(255,255,255,0.03);
+  padding:4px;border-radius:6px;
+  width:fit-content;
+}
+.tab-btn{
+  padding:12px 28px;border:none;
+  background:transparent;color:var(--text-muted);
+  font-family:var(--font-display);font-weight:600;
+  font-size:13px;letter-spacing:0.05em;
+  border-radius:4px;cursor:none;
+  transition:all 0.3s;
+}
+.tab-btn.active{
+  background:var(--green-primary);color:#000;
+  box-shadow:0 4px 15px rgba(0,230,118,0.2);
+}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+.vendor-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:20px;
+}
+.vendor-card{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;
+  padding:24px;
+  transition:all 0.3s ease;
+  cursor:none;
+  position:relative;overflow:hidden;
+}
+.vendor-card::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg, transparent, var(--green-primary), transparent);
+  transform:scaleX(0);transition:transform 0.4s ease;
+}
+.vendor-card:hover{border-color:var(--border-glow);transform:translateY(-3px);box-shadow:0 10px 40px rgba(0,0,0,0.4);}
+.vendor-card:hover::before{transform:scaleX(1);}
+.vendor-icon{
+  width:44px;height:44px;
+  background:var(--green-trace);
+  border:1px solid var(--border-subtle);
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:16px;
+}
+.vendor-name{font-size:16px;font-weight:700;margin-bottom:4px;}
+.vendor-location{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--text-muted);letter-spacing:0.1em;
+  margin-bottom:12px;
+}
+.vendor-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.vendor-tag{
+  padding:4px 10px;
+  background:rgba(0,230,118,0.06);
+  border:1px solid var(--border-subtle);
+  border-radius:2px;
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:0.1em;color:var(--green-primary);
+  text-transform:uppercase;
+}
+.vendor-rating{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;
+}
+.stars{color:#ffab00;letter-spacing:2px;font-size:12px;}
+.vendor-reviews{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);}
+.vendor-cta{
+  width:100%;margin-top:16px;padding:12px;
+  background:transparent;
+  border:1px solid var(--border-subtle);
+  color:var(--text-secondary);
+  font-family:var(--font-display);font-weight:600;
+  font-size:12px;letter-spacing:0.08em;text-transform:uppercase;
+  border-radius:4px;cursor:none;
+  transition:all 0.2s;
+}
+.vendor-cta:hover{border-color:var(--green-primary);color:var(--green-primary);background:var(--green-trace);}
+
+/* === AI ASSISTANT === */
+#ai-module{background:var(--bg-void);}
+.ai-layout{
+  display:grid;
+  grid-template-columns:1fr 480px;
+  gap:48px;margin-top:64px;
+  align-items:start;
+}
+.ai-chat{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+  height:580px;
+}
+.ai-chat-header{
+  padding:18px 24px;
+  border-bottom:1px solid var(--border-subtle);
+  display:flex;align-items:center;gap:12px;
+  background:rgba(0,230,118,0.03);
+}
+.ai-avatar{
+  width:36px;height:36px;
+  background:var(--green-primary);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;color:#000;
+  flex-shrink:0;
+}
+.ai-name{font-weight:700;font-size:14px;}
+.ai-status{
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--green-primary);
+  display:flex;align-items:center;gap:6px;
+}
+.ai-status::before{content:'';width:6px;height:6px;background:var(--green-primary);border-radius:50%;animation:pulse-dot 1.5s infinite;}
+.ai-messages{
+  flex:1;overflow-y:auto;
+  padding:20px;
+  display:flex;flex-direction:column;gap:14px;
+  scrollbar-width:thin;
+  scrollbar-color:var(--border-subtle) transparent;
+}
+.ai-msg{
+  max-width:85%;
+  padding:14px 18px;
+  border-radius:6px;
+  font-size:13px;line-height:1.65;
+}
+.ai-msg.bot{
+  background:rgba(0,230,118,0.06);
+  border:1px solid var(--border-subtle);
+  color:var(--text-primary);
+  align-self:flex-start;
+}
+.ai-msg.user{
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.08);
+  color:var(--text-secondary);
+  align-self:flex-end;
+}
+.ai-msg.thinking{
+  align-self:flex-start;
+  background:rgba(0,230,118,0.04);
+  border:1px solid var(--border-subtle);
+}
+.typing-dots span{
+  display:inline-block;
+  width:6px;height:6px;
+  background:var(--green-primary);
+  border-radius:50%;
+  animation:bounce 1.2s ease infinite;
+}
+.typing-dots span:nth-child(2){animation-delay:0.15s;}
+.typing-dots span:nth-child(3){animation-delay:0.3s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-6px);}}
+.ai-input-row{
+  padding:16px 20px;
+  border-top:1px solid var(--border-subtle);
+  display:flex;gap:10px;
+}
+.ai-input{
+  flex:1;background:rgba(255,255,255,0.03);
+  border:1px solid var(--border-subtle);
+  border-radius:4px;padding:12px 16px;
+  font-family:var(--font-display);font-size:13px;
+  color:var(--text-primary);outline:none;
+  transition:border-color 0.2s;
+}
+.ai-input:focus{border-color:var(--green-primary);}
+.ai-send{
+  padding:12px 20px;
+  background:var(--green-primary);
+  border:none;border-radius:4px;
+  color:#000;font-weight:700;font-size:13px;
+  cursor:none;transition:all 0.2s;
+  white-space:nowrap;
+}
+.ai-send:hover{background:var(--green-dim);}
+
+.ai-features{display:flex;flex-direction:column;gap:20px;}
+.ai-feature-card{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;padding:24px;
+  transition:border-color 0.3s;
+}
+.ai-feature-card:hover{border-color:var(--border-glow);}
+.ai-feature-icon{font-size:28px;margin-bottom:12px;}
+.ai-feature-title{font-size:15px;font-weight:700;margin-bottom:8px;}
+.ai-feature-desc{font-size:13px;color:var(--text-secondary);line-height:1.6;}
+
+/* === PERMEABILITY PALETTE === */
+#palette{background:var(--bg-deep);}
+.palette-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:16px;margin-top:48px;
+}
+.palette-card{
+  background:var(--bg-card);
+  border:1px solid var(--border-subtle);
+  border-radius:6px;overflow:hidden;
+  transition:all 0.3s;cursor:none;
+}
+.palette-card:hover{border-color:var(--border-glow);transform:translateY(-2px);}
+.palette-top{
+  padding:24px;
+  display:flex;align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+}
+.palette-badge{
+  padding:5px 12px;
+  border-radius:2px;
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.15em;text-transform:uppercase;
+  font-weight:600;
+  white-space:nowrap;
+}
+.badge-green{background:rgba(0,230,118,0.1);color:var(--green-primary);border:1px solid rgba(0,230,118,0.2);}
+.badge-grey{background:rgba(150,150,180,0.1);color:rgba(180,180,200,0.7);border:1px solid rgba(150,150,180,0.2);}
+.palette-arrow{
+  font-size:20px;color:var(--green-primary);
+  display:flex;align-items:center;gap:8px;
+}
+.palette-bottom{
+  padding:0 24px 24px;
+  border-top:1px solid var(--border-subtle);
+  padding-top:16px;
+}
+.palette-pair{
+  display:flex;align-items:center;gap:12px;
+  flex-wrap:wrap;
+}
+.p-from,.p-to{
+  padding:8px 16px;border-radius:3px;
+  font-size:13px;font-weight:600;
+}
+.p-from{background:rgba(150,150,180,0.1);color:rgba(180,180,200,0.8);}
+.p-to{background:rgba(0,230,118,0.08);color:var(--green-primary);}
+.p-arrow{color:var(--text-muted);font-size:16px;}
+.palette-benefit{
+  margin-top:12px;font-size:12px;
+  color:var(--text-muted);line-height:1.6;
+}
+
+/* === ROLLOUT TIMELINE === */
+#timeline{background:var(--bg-void);}
+.timeline-track{
+  position:relative;
+  margin-top:64px;
+  padding-left:40px;
+}
+.timeline-track::before{
+  content:'';position:absolute;
+  left:0;top:0;bottom:0;width:1px;
+  background:linear-gradient(to bottom, var(--green-primary), rgba(0,230,118,0.1));
+}
+.timeline-item{
+  position:relative;
+  margin-bottom:48px;
+  padding-left:48px;
+}
+.timeline-item::before{
+  content:'';position:absolute;
+  left:-5px;top:4px;
+  width:10px;height:10px;
+  border-radius:50%;
+  background:var(--green-primary);
+  box-shadow:0 0 15px rgba(0,230,118,0.5);
+}
+.timeline-phase{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.25em;color:var(--green-primary);
+  text-transform:uppercase;margin-bottom:8px;
+}
+.timeline-title{font-size:22px;font-weight:800;margin-bottom:8px;}
+.timeline-period{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--text-muted);margin-bottom:12px;
+}
+.timeline-desc{
+  font-size:14px;color:var(--text-secondary);
+  line-height:1.7;max-width:680px;
+}
+.timeline-tags{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.timeline-tag{
+  padding:5px 14px;
+  background:rgba(0,230,118,0.05);
+  border:1px solid var(--border-subtle);
+  border-radius:2px;
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.1em;color:var(--text-muted);
+  text-transform:uppercase;
+}
+
+/* === TECH STACK === */
+#techstack{background:var(--bg-deep);}
+.tech-table{
+  width:100%;border-collapse:collapse;
+  margin-top:48px;
+}
+.tech-table th{
+  text-align:left;padding:12px 20px;
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.2em;color:var(--green-primary);
+  text-transform:uppercase;
+  border-bottom:1px solid var(--border-glow);
+}
+.tech-table td{
+  padding:16px 20px;
+  border-bottom:1px solid var(--border-subtle);
+  font-size:13px;
+  transition:background 0.2s;
+}
+.tech-table tr:hover td{background:rgba(0,230,118,0.02);}
+.tech-component{font-weight:700;}
+.tech-name{
+  font-family:var(--font-mono);
+  color:var(--blue-accent);font-size:12px;
+}
+.tech-purpose{color:var(--text-secondary);}
+
+/* === CTA FINAL === */
+#final-cta{
+  background:linear-gradient(135deg, rgba(0,230,118,0.06) 0%, transparent 60%);
+  border-top:1px solid var(--border-subtle);
+  text-align:center;
+  padding:140px 0;
+}
+.cta-title{
+  font-size:clamp(40px,6vw,76px);
+  font-weight:800;line-height:1;
+  letter-spacing:-0.03em;
+  margin-bottom:24px;
+}
+.cta-subtitle{
+  font-size:17px;color:var(--text-secondary);
+  line-height:1.7;max-width:560px;
+  margin:0 auto 48px;
+}
+.cta-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+.btn-primary{
+  padding:18px 44px;
+  background:var(--green-primary);
+  border:none;border-radius:4px;
+  color:#000;font-family:var(--font-display);
+  font-weight:800;font-size:15px;
+  letter-spacing:0.05em;text-transform:uppercase;
+  cursor:none;transition:all 0.3s;
+  box-shadow:0 0 30px rgba(0,230,118,0.2);
+}
+.btn-primary:hover{box-shadow:0 0 50px rgba(0,230,118,0.4);transform:translateY(-2px);}
+.btn-outline{
+  padding:18px 44px;
+  background:transparent;
+  border:1px solid var(--border-glow);
+  border-radius:4px;
+  color:var(--green-primary);font-family:var(--font-display);
+  font-weight:700;font-size:15px;
+  letter-spacing:0.05em;text-transform:uppercase;
+  cursor:none;transition:all 0.3s;
+}
+.btn-outline:hover{background:var(--green-glow);}
+
+/* === FOOTER === */
+footer{
+  background:var(--bg-void);
+  border-top:1px solid var(--border-subtle);
+  padding:60px 0 32px;
+}
+.footer-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr 1fr;
+  gap:48px;margin-bottom:48px;
+}
+.footer-brand .nav-logo{font-size:20px;display:inline-flex;margin-bottom:16px;}
+.footer-brand p{font-size:13px;color:var(--text-muted);line-height:1.7;max-width:240px;}
+.footer-col-title{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:0.2em;color:var(--green-primary);
+  text-transform:uppercase;margin-bottom:20px;
+}
+.footer-links{list-style:none;display:flex;flex-direction:column;gap:10px;}
+.footer-links a{
+  font-size:13px;color:var(--text-muted);
+  text-decoration:none;transition:color 0.2s;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.footer-links a:hover{color:var(--text-primary);}
+.footer-bottom{
+  border-top:1px solid var(--border-subtle);
+  padding-top:24px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:16px;
+}
+.footer-copy{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--text-muted);letter-spacing:0.1em;
+}
+.footer-credit{
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--text-muted);
+}
+.footer-credit span{color:var(--green-primary);}
+
+/* === REPORT MODAL === */
+.modal-bg{
+  position:fixed;inset:0;
+  background:rgba(3,5,8,0.9);
+  z-index:5000;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;
+  transition:all 0.3s;
+  backdrop-filter:blur(10px);
+}
+.modal-bg.open{opacity:1;visibility:visible;}
+.modal{
+  background:var(--bg-card);
+  border:1px solid var(--border-glow);
+  border-radius:8px;
+  padding:40px;max-width:500px;width:90%;
+  transform:translateY(20px);transition:transform 0.3s;
+  box-shadow:0 0 80px rgba(0,0,0,0.6);
+}
+.modal-bg.open .modal{transform:translateY(0);}
+.modal-title{font-size:22px;font-weight:800;margin-bottom:8px;}
+.modal-sub{font-size:13px;color:var(--text-muted);margin-bottom:28px;}
+.modal-close{
+  float:right;background:none;border:none;
+  color:var(--text-muted);font-size:20px;cursor:none;
+  padding:4px 8px;line-height:1;
+  transition:color 0.2s;
+}
+.modal-close:hover{color:var(--text-primary);}
+.modal select{
+  width:100%;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border-subtle);
+  border-radius:4px;padding:14px 18px;
+  color:var(--text-primary);
+  font-family:var(--font-display);font-size:14px;
+  outline:none;margin-bottom:16px;
+  cursor:none;
+}
+.modal select option{background:var(--bg-deep);}
+.modal textarea{
+  width:100%;height:100px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border-subtle);
+  border-radius:4px;padding:14px 18px;
+  color:var(--text-primary);
+  font-family:var(--font-display);font-size:13px;
+  outline:none;resize:none;margin-bottom:20px;
+  transition:border-color 0.2s;
+}
+.modal textarea:focus{border-color:var(--green-primary);}
+
+/* === NOTIFICATION TOAST === */
+.toast{
+  position:fixed;bottom:30px;right:30px;
+  background:var(--bg-card);
+  border:1px solid var(--border-glow);
+  border-radius:6px;padding:16px 24px;
+  font-size:13px;z-index:9999;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:0 4px 30px rgba(0,0,0,0.4);
+  transform:translateY(100px);opacity:0;
+  transition:all 0.4s ease;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast-dot{width:8px;height:8px;border-radius:50%;background:var(--green-primary);box-shadow:0 0 8px var(--green-primary);}
+
+/* === SCROLL ANIMATIONS === */
+.reveal{
+  opacity:0;transform:translateY(30px);
+  transition:opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible{opacity:1;transform:translateY(0);}
+.reveal-delay-1{transition-delay:0.1s;}
+.reveal-delay-2{transition-delay:0.2s;}
+.reveal-delay-3{transition-delay:0.3s;}
+
+/* === MOBILE === */
+@media(max-width:1024px){
+  .engine-layout{grid-template-columns:1fr;}
+  .finance-layout{grid-template-columns:1fr;}
+  .ai-layout{grid-template-columns:1fr;}
+  .vendor-grid{grid-template-columns:repeat(2,1fr);}
+  .footer-grid{grid-template-columns:1fr 1fr;}
+  .hero-stats{gap:24px;}
+}
+@media(max-width:768px){
+  nav{padding:16px 24px;}
+  nav.scrolled{padding:12px 24px;}
+  .nav-links{display:none;}
+  .container{padding:0 24px;}
+  section{padding:80px 0;}
+  .vendor-grid{grid-template-columns:1fr;}
+  .palette-grid{grid-template-columns:1fr;}
+  .map-stats-row{grid-template-columns:repeat(2,1fr);}
+  .comparison-grid{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr;}
+  #alert-banner{padding:12px 24px;}
+  .cta-buttons{flex-direction:column;align-items:center;}
+  .tech-table{display:block;overflow-x:auto;}
+}
+
+/* === GRAIN OVERLAY === */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:99997;opacity:0.5;
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-logo">PERMEATE</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+  <div class="loader-text" id="loader-text">INITIALIZING SPATIAL ENGINE...</div>
+</div>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">
+    <div class="nav-logo-dot"></div>
+    PERMEATE
+  </a>
+  <ul class="nav-links">
+    <li><a href="#engine">3D Engine</a></li>
+    <li><a href="#finance">Finance</a></li>
+    <li><a href="#majimap">Maji-Map</a></li>
+    <li><a href="#marketplace">Marketplace</a></li>
+    <li><a href="#ai-module">AI</a></li>
+    <li><a href="#final-cta" class="nav-cta">Get Started</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-overlay"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><div class="hero-badge-dot"></div>Kenya Urban Permeability Platform — V2.0</div>
+    <h1 class="hero-title">
+      <div class="line-dim">END THE</div>
+      <div class="line-green">CONCRETE</div>
+      <div class="line-dim">CRISIS</div>
+    </h1>
+    <p class="hero-subtitle">Transform Kenyan cities from flood-prone concrete deserts into resilient, permeable ecosystems. Real-time intelligence. 3D engineering. Local financial data.</p>
+    <div class="hero-search">
+      <input type="text" id="hero-input" placeholder="Enter your neighborhood e.g. South C, Nairobi..." />
+      <button onclick="analyzeNeighborhood()">ANALYZE RISK →</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="hero-stat-num" data-count="87">0</span>
+        <span class="hero-stat-label">% of Nairobi non-permeable</span>
+      </div>
+      <div class="hero-stat-div"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num" data-count="3500">0</span>
+        <span class="hero-stat-label">Green Army members</span>
+      </div>
+      <div class="hero-stat-div"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num" data-count="42">0</span>
+        <span class="hero-stat-label">Flood events per year</span>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <div class="hero-scroll-line"></div>
+    SCROLL TO EXPLORE
+  </div>
+</section>
+
+<!-- ALERT BANNER -->
+<div id="alert-banner">
+  <div class="alert-dot"></div>
+  <span class="alert-text">LIVE ALERT: <span class="alert-em">Flood risk elevated — South C, Eastleigh, Mathare.</span> Long rains forecast active. Permeability score: <span class="alert-em">14/100</span></span>
+</div>
+
+<!-- 3D ENGINE -->
+<section id="engine">
+  <div class="container">
+    <div class="section-eyebrow">Module 01</div>
+    <h2 class="section-title reveal">3D Permeability<br>Blueprint Engine</h2>
+    <p class="section-subtitle reveal reveal-delay-1">Interact with photorealistic cross-section models of permeable systems. Toggle layers, simulate rainfall, and export CAD-ready technical drawings.</p>
+    <div class="engine-layout">
+      <div id="threejs-viewport">
+        <canvas id="three-canvas"></canvas>
+        <div class="viewport-overlay">
+          <div class="viewport-corner tl"></div>
+          <div class="viewport-corner tr"></div>
+          <div class="viewport-corner bl"></div>
+          <div class="viewport-corner br"></div>
+          <div class="viewport-label">PERMEABLE DRIVEWAY — CROSS SECTION A-A</div>
+        </div>
+      </div>
+      <div class="engine-controls">
+        <div class="engine-header">
+          <div class="section-eyebrow" style="margin-bottom:8px;">Live 3D Control Panel</div>
+          <p style="font-size:13px;color:var(--text-muted);">Toggle structural layers, simulate weather events, and analyze water absorption rates in real time.</p>
+        </div>
+        <div class="control-group">
+          <div class="control-group-title">Layer Visibility</div>
+          <div class="layer-toggle" onclick="toggleLayer(0,this)">
+            <div class="layer-info">
+              <div class="layer-color" style="background:#4caf50;"></div>
+              <div>
+                <div class="layer-name">Grass Pavers</div>
+                <div class="layer-depth">Surface — 80mm</div>
+              </div>
+            </div>
+            <div class="toggle on" id="layer-0"></div>
+          </div>
+          <div class="layer-toggle" onclick="toggleLayer(1,this)">
+            <div class="layer-info">
+              <div class="layer-color" style="background:#8d6e63;"></div>
+              <div>
+                <div class="layer-name">Sand Bedding</div>
+                <div class="layer-depth">Sub-surface — 40mm</div>
+              </div>
+            </div>
+            <div class="toggle on" id="layer-1"></div>
+          </div>
+          <div class="layer-toggle" onclick="toggleLayer(2,this)">
+            <div class="layer-info">
+              <div class="layer-color" style="background:#9e9e9e;"></div>
+              <div>
+                <div class="layer-name">Crushed Stone Base</div>
+                <div class="layer-depth">Aggregate — 200mm</div>
+              </div>
+            </div>
+            <div class="toggle on" id="layer-2"></div>
+          </div>
+          <div class="layer-toggle" onclick="toggleLayer(3,this)">
+            <div class="layer-info">
+              <div class="layer-color" style="background:#fff9c4;"></div>
+              <div>
+                <div class="layer-name">Geotextile Membrane</div>
+                <div class="layer-depth">Filter — 1mm</div>
+              </div>
+            </div>
+            <div class="toggle on" id="layer-3"></div>
+          </div>
+          <div class="layer-toggle" onclick="toggleLayer(4,this)">
+            <div class="layer-info">
+              <div class="layer-color" style="background:#795548;"></div>
+              <div>
+                <div class="layer-name">Native Soil</div>
+                <div class="layer-depth">Subgrade — 300mm+</div>
+              </div>
+            </div>
+            <div class="toggle on" id="layer-4"></div>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-group-title">Weather Simulation</div>
+          <div class="rain-btns">
+            <div class="rain-btn" onclick="setRain('off',this)">OFF</div>
+            <div class="rain-btn" onclick="setRain('light',this)">LIGHT</div>
+            <div class="rain-btn" onclick="setRain('heavy',this)">HEAVY</div>
+            <div class="rain-btn active" onclick="setRain('storm',this)">STORM</div>
+          </div>
+          <div class="rain-intensity-bar"><div class="rain-intensity-fill" id="rain-fill" style="width:90%;"></div></div>
+        </div>
+        <div class="control-group">
+          <div class="control-group-title">Real-Time Absorption</div>
+          <div class="absorption-meter">
+            <div class="absorption-row">
+              <span class="absorption-label">Surface</span>
+              <div class="absorption-bar-wrap"><div class="absorption-bar" id="abs-0" style="width:92%;background:#4caf50;"></div></div>
+              <span class="absorption-val" id="abs-v0">92%</span>
+            </div>
+            <div class="absorption-row">
+              <span class="absorption-label">Sub-base</span>
+              <div class="absorption-bar-wrap"><div class="absorption-bar" id="abs-1" style="width:78%;background:#66bb6a;"></div></div>
+              <span class="absorption-val" id="abs-v1">78%</span>
+            </div>
+            <div class="absorption-row">
+              <span class="absorption-label">Aggregate</span>
+              <div class="absorption-bar-wrap"><div class="absorption-bar" id="abs-2" style="width:65%;background:#81c784;"></div></div>
+              <span class="absorption-val" id="abs-v2">65%</span>
+            </div>
+            <div class="absorption-row">
+              <span class="absorption-label">Soil</span>
+              <div class="absorption-bar-wrap"><div class="absorption-bar" id="abs-3" style="width:40%;background:#a5d6a7;"></div></div>
+              <span class="absorption-val" id="abs-v3">40%</span>
+            </div>
+          </div>
+        </div>
+        <button class="export-btn" onclick="exportDXF()">
+          ↓ EXPORT PDF + DXF TECHNICAL DRAWING
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINANCIAL ENGINE -->
+<section id="finance">
+  <div class="container">
+    <div class="section-eyebrow">Module 02</div>
+    <h2 class="section-title reveal">Localized Financial<br>Intelligence Engine</h2>
+    <p class="section-subtitle reveal reveal-delay-1">Auto-generate Kenyan shilling Bill of Quantities with live market pricing. Prove ROI in seconds.</p>
+    <div class="finance-layout">
+      <div class="finance-input-panel">
+        <div style="margin-bottom:28px;">
+          <div class="section-eyebrow" style="margin-bottom:4px;">Plot Calculator</div>
+          <p style="font-size:13px;color:var(--text-muted);">Input your dimensions to generate an instant BoQ</p>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Plot Width (feet)</label>
+          <input type="number" class="input-field" id="plot-w" value="50" min="10" max="500"/>
+          <div class="preset-btns">
+            <button class="preset-btn" onclick="setPlot(50,100)">50×100</button>
+            <button class="preset-btn" onclick="setPlot(40,80)">40×80</button>
+            <button class="preset-btn" onclick="setPlot(100,200)">100×200</button>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Plot Length (feet)</label>
+          <input type="number" class="input-field" id="plot-l" value="100" min="10" max="1000"/>
+        </div>
+        <div class="input-row">
+          <div class="input-group" style="margin-bottom:0;">
+            <label class="input-label">Coverage (%)</label>
+            <input type="number" class="input-field" id="coverage" value="60" min="10" max="100"/>
+          </div>
+          <div class="input-group" style="margin-bottom:0;">
+            <label class="input-label">Soil Type</label>
+            <select class="input-field" id="soil-type" style="cursor:none;">
+              <option value="1.0">Clay (Hard)</option>
+              <option value="0.85" selected>Mixed Loam</option>
+              <option value="0.7">Sandy</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:24px;margin-bottom:28px;">
+          <label class="input-label">System Type</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+            <label style="cursor:none;" onclick="setSystem('basic')">
+              <div class="preset-btn" id="sys-basic" style="width:100%;padding:12px;text-align:center;">BASIC</div>
+            </label>
+            <label style="cursor:none;" onclick="setSystem('premium')">
+              <div class="preset-btn active" id="sys-premium" style="width:100%;padding:12px;text-align:center;">PREMIUM</div>
+            </label>
+          </div>
+        </div>
+        <button class="calculate-btn" onclick="calculateFinance()">GENERATE KSH QUOTATION →</button>
+      </div>
+      <div class="finance-output-panel">
+        <div class="result-card highlight" id="total-cost-card">
+          <div class="result-card-title">Total Estimated Cost</div>
+          <div class="result-value"><span id="total-cost">Ksh 0</span></div>
+          <div class="result-breakdown" id="boq-breakdown">
+            <div style="font-size:12px;color:var(--text-muted);text-align:center;padding:20px 0;">Click "Generate KSH Quotation" to calculate</div>
+          </div>
+        </div>
+        <div class="result-card">
+          <div class="result-card-title">Grey vs Green Comparison</div>
+          <div class="comparison-grid">
+            <div class="compare-card grey">
+              <div class="compare-type">Cabro Standard</div>
+              <div class="compare-price" id="cabro-price">Ksh —</div>
+              <div class="compare-note">Non-permeable, high runoff</div>
+            </div>
+            <div class="compare-card green">
+              <div class="compare-type">Permeable System</div>
+              <div class="compare-price" id="perm-price">Ksh —</div>
+              <div class="compare-note">Zero runoff, 5yr ROI</div>
+            </div>
+          </div>
+        </div>
+        <div class="result-card">
+          <div class="result-card-title">5-Year ROI Projection</div>
+          <div class="result-value" id="roi-value" style="font-size:clamp(24px,3vw,36px);">Ksh —</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">Projected water bill savings + flood damage avoidance</div>
+          <div class="result-breakdown" id="roi-breakdown">
+            <div style="font-size:12px;color:var(--text-muted);text-align:center;padding:20px 0;">Calculate to see ROI breakdown</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAJI-MAP -->
+<section id="majimap">
+  <div class="container">
+    <div class="section-eyebrow">Module 03</div>
+    <h2 class="section-title reveal">Maji-Map<br>Spatial Intelligence</h2>
+    <p class="section-subtitle reveal reveal-delay-1">Live crowdsourced GIS dashboard. Track flood events, drainage failures, and permeability scores across Kenyan cities.</p>
+    <div class="map-layout">
+      <div class="map-container">
+        <canvas id="maji-canvas"></canvas>
+        <div class="map-ui-overlay">
+          <div class="map-heatmap-toggle">
+            <button class="map-layer-btn active" onclick="setMapLayer('heatmap',this)">HEATMAP</button>
+            <button class="map-layer-btn" onclick="setMapLayer('reports',this)">REPORTS</button>
+            <button class="map-layer-btn" onclick="setMapLayer('flood',this)">FLOOD ZONES</button>
+          </div>
+          <button class="map-report-btn" onclick="openReportModal()">+ REPORT ISSUE</button>
+          <div class="map-legend">
+            <div class="legend-title">Permeability Index</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#00e676;"></div>High (70–100%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#ffab00;"></div>Medium (30–70%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#ff1744;"></div>Critical (0–30%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#00b0ff;box-shadow:0 0 6px #00b0ff;"></div>Active Report</div>
+          </div>
+        </div>
+      </div>
+      <div class="map-stats-row">
+        <div class="map-stat-card">
+          <span class="map-stat-val">23</span>
+          <span class="map-stat-label">Active Reports</span>
+        </div>
+        <div class="map-stat-card">
+          <span class="map-stat-val" style="color:var(--red-danger);">7</span>
+          <span class="map-stat-label">Red Alerts</span>
+        </div>
+        <div class="map-stat-card">
+          <span class="map-stat-val" style="color:var(--amber-alert);">18%</span>
+          <span class="map-stat-label">City Avg. Permeability</span>
+        </div>
+        <div class="map-stat-card">
+          <span class="map-stat-val">142</span>
+          <span class="map-stat-label">Community Verifications</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARKETPLACE -->
+<section id="marketplace">
+  <div class="container">
+    <div class="section-eyebrow">Module 04</div>
+    <h2 class="section-title reveal">Ecosystem<br>Marketplace</h2>
+    <p class="section-subtitle reveal reveal-delay-1">Vetted vendors, Green Army installers, and smart escrow for large projects. The closed-loop execution ecosystem.</p>
+    <div class="marketplace-tabs">
+      <button class="tab-btn active" onclick="switchTab('vendors',this)">Vendors</button>
+      <button class="tab-btn" onclick="switchTab('army',this)">Green Army</button>
+      <button class="tab-btn" onclick="switchTab('projects',this)">Projects</button>
+    </div>
+    <div id="tab-vendors" class="tab-content active">
+      <div class="vendor-grid">
+        <div class="vendor-card">
+          <div class="vendor-icon">🏗️</div>
+          <div class="vendor-name">Nairobi Paver Solutions</div>
+          <div class="vendor-location">📍 INDUSTRIAL AREA, NAIROBI</div>
+          <div class="vendor-tags">
+            <span class="vendor-tag">Grass Pavers</span>
+            <span class="vendor-tag">Lattice Blocks</span>
+            <span class="vendor-tag">Delivery</span>
+          </div>
+          <div class="vendor-rating">
+            <span class="stars">★★★★★</span>
+            <span class="vendor-reviews">(128 reviews)</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--green-primary);margin-top:12px;">Geotextile from Ksh 145/sqm</div>
+          <button class="vendor-cta" onclick="showToast('Contacting Nairobi Paver Solutions...')">VIEW CATALOGUE →</button>
+        </div>
+        <div class="vendor-card">
+          <div class="vendor-icon">🌿</div>
+          <div class="vendor-name">EcoStone Kenya Ltd</div>
+          <div class="vendor-location">📍 MOMBASA ROAD, NAIROBI</div>
+          <div class="vendor-tags">
+            <span class="vendor-tag">Crushed Stone</span>
+            <span class="vendor-tag">Gravel</span>
+            <span class="vendor-tag">Bulk</span>
+          </div>
+          <div class="vendor-rating">
+            <span class="stars">★★★★☆</span>
+            <span class="vendor-reviews">(74 reviews)</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--green-primary);margin-top:12px;">Crushed aggregate from Ksh 2,800/tonne</div>
+          <button class="vendor-cta" onclick="showToast('Opening EcoStone Kenya catalogue...')">VIEW CATALOGUE →</button>
+        </div>
+        <div class="vendor-card">
+          <div class="vendor-icon">💧</div>
+          <div class="vendor-name">Sponge City Supplies</div>
+          <div class="vendor-location">📍 THIKA, KIAMBU COUNTY</div>
+          <div class="vendor-tags">
+            <span class="vendor-tag">Rain Tanks</span>
+            <span class="vendor-tag">Bioswale Kits</span>
+            <span class="vendor-tag">Plants</span>
+          </div>
+          <div class="vendor-rating">
+            <span class="stars">★★★★★</span>
+            <span class="vendor-reviews">(203 reviews)</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--green-primary);margin-top:12px;">5,000L Harvesting Tank from Ksh 18,500</div>
+          <button class="vendor-cta" onclick="showToast('Loading Sponge City catalogue...')">VIEW CATALOGUE →</button>
+        </div>
+        <div class="vendor-card">
+          <div class="vendor-icon">🔧</div>
+          <div class="vendor-name">Pervious Concrete KE</div>
+          <div class="vendor-location">📍 WESTLANDS, NAIROBI</div>
+          <div class="vendor-tags">
+            <span class="vendor-tag">Pervious Concrete</span>
+            <span class="vendor-tag">Specialist</span>
+          </div>
+          <div class="vendor-rating">
+            <span class="stars">★★★★☆</span>
+            <span class="vendor-reviews">(56 reviews)</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--green-primary);margin-top:12px;">High-porosity mix from Ksh 8,200/m³</div>
+          <button class="vendor-cta" onclick="showToast('Fetching Pervious Concrete KE data...')">VIEW CATALOGUE →</button>
+        </div>
+        <div class="vendor-card">
+          <div class="vendor-icon">🌱</div>
+          <div class="vendor-name">Green Roots Nurseries</div>
+          <div class="vendor-location">📍 KAREN, NAIROBI</div>
+          <div class="vendor-tags">
+            <span class="vendor-tag">Papyrus</span>
+            <span class="vendor-tag">Canna Lily</span>
+            <span class="vendor-tag">Vetiver Grass</span>
+          </div>
+          <div class="vendor-rating">
+            <span class="stars">★★★★★</span>
+            <span class="vendor-reviews">(91 reviews)</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--green-primary);margin-top:12px;">Rain garden plants from Ksh 120/unit</div>
+          <button class="vendor-cta" onclick="showToast('Opening Green Roots catalogue...')">VIEW CATALOGUE →</button>
+        </div>
+        <div class="vendor-card">
+          <div class="vendor-icon">🏭</div>
+          <div class="vendor-name">Geotex Africa</div>
+          <div class="vendor-location">📍 ATHI RIVER, MACHAKOS</div>
+          <div class="vendor-tags">
+            <span class="vendor-tag">Geotextile</span>
+            <span class="vendor-tag">Wholesale</span>
+            <span class="vendor-tag">Certified</span>
+          </div>
+          <div class="vendor-rating">
+            <span class="stars">★★★★★</span>
+            <span class="vendor-reviews">(317 reviews)</span>
+          </div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--green-primary);margin-top:12px;">Non-woven fabric from Ksh 135/sqm</div>
+          <button class="vendor-cta" onclick="showToast('Loading Geotex Africa data...')">VIEW CATALOGUE →</button>
+        </div>
+      </div>
+    </div>
+    <div id="tab-army" class="tab-content">
+      <div class="vendor-grid">
+        <div class="vendor-card">
+          <div class="vendor-icon">💪</div>
+          <div class="vendor-name">Mathare Green Unit #7</div>
+          <div class="vendor-location">📍 MATHARE VALLEY, NAIROBI</div>
+          <div class="vendor-tags"><span class="vendor-tag">Bioswale Installation</span><span class="vendor-tag">Maintenance</span></div>
+          <div class="vendor-rating"><span class="stars">★★★★★</span><span class="vendor-reviews">(42 jobs)</span></div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:10px;">8-member team. Available within 48hrs. Certified by NCC.</div>
+          <button class="vendor-cta" onclick="showToast('Booking Mathare Green Unit #7...')">BOOK TEAM →</button>
+        </div>
+        <div class="vendor-card">
+          <div class="vendor-icon">🌊</div>
+          <div class="vendor-name">Kibera Drainage Crew</div>
+          <div class="vendor-location">📍 KIBERA, NAIROBI</div>
+          <div class="vendor-tags"><span class="vendor-tag">French Drains</span><span class="vendor-tag">Excavation</span></div>
+          <div class="vendor-rating"><span class="stars">★★★★☆</span><span class="vendor-reviews">(29 jobs)</span></div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:10px;">12-member co-op. Specialist French drain installation.</div>
+          <button class="vendor-cta" onclick="showToast('Contacting Kibera Drainage Crew...')">BOOK TEAM →</button>
+        </div>
+        <div class="vendor-card">
+          <div class="vendor-icon">🏡</div>
+          <div class="vendor-name">Eastlands Retrofit Squad</div>
+          <div class="vendor-location">📍 BURUBURU, NAIROBI</div>
+          <div class="vendor-tags"><span class="vendor-tag">Driveway Retrofit</span><span class="vendor-tag">Rain Gardens</span></div>
+          <div class="vendor-rating"><span class="stars">★★★★★</span><span class="vendor-reviews">(67 jobs)</span></div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:10px;">15-member team. Largest Green Army affiliate in Nairobi.</div>
+          <button class="vendor-cta" onclick="showToast('Booking Eastlands Retrofit Squad...')">BOOK TEAM →</button>
+        </div>
+      </div>
+    </div>
+    <div id="tab-projects" class="tab-content">
+      <div class="vendor-grid">
+        <div class="vendor-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+            <div class="vendor-icon">🏘️</div>
+            <div class="vendor-tag" style="background:rgba(0,176,255,0.1);color:var(--blue-accent);border-color:rgba(0,176,255,0.2);">IN ESCROW</div>
+          </div>
+          <div class="vendor-name">South C Residents' Bioswale Network</div>
+          <div class="vendor-location">📍 SOUTH C, NAIROBI</div>
+          <div style="margin:16px 0;font-size:13px;color:var(--text-secondary);">Community-funded street-level bioswale project covering 3 residential blocks.</div>
+          <div style="background:rgba(0,230,118,0.05);border:1px solid var(--border-subtle);border-radius:4px;padding:14px;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:8px;">
+              <span style="color:var(--text-muted);">FUNDED</span>
+              <span style="color:var(--green-primary);">Ksh 340,000 / 500,000</span>
+            </div>
+            <div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;">
+              <div style="height:100%;width:68%;background:var(--green-primary);border-radius:3px;box-shadow:0 0 8px var(--green-primary);"></div>
+            </div>
+          </div>
+          <button class="vendor-cta" onclick="showToast('Opening escrow dashboard...')">VIEW PROJECT →</button>
+        </div>
+        <div class="vendor-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+            <div class="vendor-icon">🏫</div>
+            <div class="vendor-tag" style="background:rgba(255,171,0,0.1);color:var(--amber-alert);border-color:rgba(255,171,0,0.2);">OPEN</div>
+          </div>
+          <div class="vendor-name">Ruiru School Permeable Playground</div>
+          <div class="vendor-location">📍 RUIRU, KIAMBU</div>
+          <div style="margin:16px 0;font-size:13px;color:var(--text-secondary);">Replacing concrete playground with permeable grass pavers and rain garden for 800 pupils.</div>
+          <div style="background:rgba(0,230,118,0.05);border:1px solid var(--border-subtle);border-radius:4px;padding:14px;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;margin-bottom:8px;">
+              <span style="color:var(--text-muted);">FUNDED</span>
+              <span style="color:var(--amber-alert);">Ksh 85,000 / 280,000</span>
+            </div>
+            <div style="height:6px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;">
+              <div style="height:100%;width:30%;background:var(--amber-alert);border-radius:3px;"></div>
+            </div>
+          </div>
+          <button class="vendor-cta" onclick="showToast('Joining Ruiru project...')">CONTRIBUTE →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI MODULE -->
+<section id="ai-module">
+  <div class="container">
+    <div class="section-eyebrow">Module 05</div>
+    <h2 class="section-title reveal">Permeate AI<br>Intelligence Layer</h2>
+    <p class="section-subtitle reveal reveal-delay-1">Flood prediction, smart recommendations, and a conversational assistant—powered by the Anthropic API and trained on Kenyan urban data.</p>
+    <div class="ai-layout">
+      <div class="ai-chat">
+        <div class="ai-chat-header">
+          <div class="ai-avatar">P</div>
+          <div>
+            <div class="ai-name">Permeate AI</div>
+            <div class="ai-status">ONLINE — KENYAN URBAN DATA ACTIVE</div>
+          </div>
+        </div>
+        <div class="ai-messages" id="ai-messages">
+          <div class="ai-msg bot">Hello! I'm Permeate AI. I can analyze your neighborhood's flood risk, recommend the right permeable system for your plot, and give you live Ksh pricing estimates. What would you like to know?</div>
+          <div class="ai-msg user">What permeable solution should I use for a 50x100 plot in South C?</div>
+          <div class="ai-msg bot" id="first-ai-response">Analyzing South C flood zone data... One moment.</div>
+        </div>
+        <div class="ai-input-row">
+          <input type="text" class="ai-input" id="ai-input" placeholder="Ask about flood risk, materials, costs..." onkeydown="if(event.key==='Enter')sendAI()"/>
+          <button class="ai-send" onclick="sendAI()">SEND →</button>
+        </div>
+      </div>
+      <div class="ai-features">
+        <div class="ai-feature-card">
+          <div class="ai-feature-icon">🌧️</div>
+          <div class="ai-feature-title">Flood Prediction Engine</div>
+          <div class="ai-feature-desc">Analyzes historical rainfall, soil permeability, and topography to predict flood events 48–72 hours in advance. Dispatches SMS alerts to registered neighborhoods.</div>
+        </div>
+        <div class="ai-feature-card">
+          <div class="ai-feature-icon">🧮</div>
+          <div class="ai-feature-title">Smart BoQ Recommendations</div>
+          <div class="ai-feature-desc">Describes your plot verbally and the AI generates a complete Bill of Quantities—including Kenyan supplier pricing—without manual input.</div>
+        </div>
+        <div class="ai-feature-card">
+          <div class="ai-feature-icon">📊</div>
+          <div class="ai-feature-title">Policy Intelligence</div>
+          <div class="ai-feature-desc">Tracks Nairobi County permeability policy changes, land rate incentives, and NCC approval requirements for green infrastructure.</div>
+        </div>
+        <div class="ai-feature-card">
+          <div class="ai-feature-icon">🔔</div>
+          <div class="ai-feature-title">SMS Alert Integration</div>
+          <div class="ai-feature-desc">Kenya-focused SMS push via Africa's Talking API. Residents receive flood alerts in English and Swahili before the rains hit.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERMEABILITY PALETTE -->
+<section id="palette">
+  <div class="container">
+    <div class="section-eyebrow">Reference Guide</div>
+    <h2 class="section-title reveal">The Permeability<br>Palette</h2>
+    <p class="section-subtitle reveal reveal-delay-1">Every grey infrastructure choice has a green, permeable alternative. Here's the complete substitution guide for Kenyan urban plots.</p>
+    <div class="palette-grid">
+      <div class="palette-card">
+        <div class="palette-top">
+          <div>
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Driveway & Parking</div>
+            <div style="font-size:12px;color:var(--text-muted);">Most common non-permeable use case</div>
+          </div>
+          <div class="palette-badge badge-green">HIGH IMPACT</div>
+        </div>
+        <div class="palette-bottom">
+          <div class="palette-pair">
+            <div class="p-from">Standard Cabro</div>
+            <div class="p-arrow">→</div>
+            <div class="p-to">Grass Lattice Pavers</div>
+          </div>
+          <div class="palette-benefit">Allows grass to grow through interlocking concrete framework, maintaining structural integrity for vehicles while allowing 100% water infiltration to sub-base layers.</div>
+        </div>
+      </div>
+      <div class="palette-card">
+        <div class="palette-top">
+          <div>
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Garden Paths & Walkways</div>
+            <div style="font-size:12px;color:var(--text-muted);">High coverage, easy retrofit</div>
+          </div>
+          <div class="palette-badge badge-green">EASY WIN</div>
+        </div>
+        <div class="palette-bottom">
+          <div class="palette-pair">
+            <div class="p-from">Poured Concrete</div>
+            <div class="p-arrow">→</div>
+            <div class="p-to">Gravel + Geotextile</div>
+          </div>
+          <div class="palette-benefit">Loose crushed stone over non-woven geotextile fabric (Ksh 150/sqm) naturally filters water. Prevents weed growth while maintaining full permeability.</div>
+        </div>
+      </div>
+      <div class="palette-card">
+        <div class="palette-top">
+          <div>
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Roadside Drainage</div>
+            <div style="font-size:12px;color:var(--text-muted);">Public & private perimeter</div>
+          </div>
+          <div class="palette-badge badge-grey">REQUIRES APPROVAL</div>
+        </div>
+        <div class="palette-bottom">
+          <div class="palette-pair">
+            <div class="p-from">Concrete Side Drain</div>
+            <div class="p-arrow">→</div>
+            <div class="p-to">Vegetated Bioswale</div>
+          </div>
+          <div class="palette-benefit">Planted bioswales slow water velocity and filter pollutants before reaching rivers. Maintains permanent local employment for the Green Army cooperatives.</div>
+        </div>
+      </div>
+      <div class="palette-card">
+        <div class="palette-top">
+          <div>
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Plot Low Points</div>
+            <div style="font-size:12px;color:var(--text-muted);">Zone A — Priority retrofit</div>
+          </div>
+          <div class="palette-badge badge-green">HIGHEST ROI</div>
+        </div>
+        <div class="palette-bottom">
+          <div class="palette-pair">
+            <div class="p-from">Concrete Sump</div>
+            <div class="p-arrow">→</div>
+            <div class="p-to">Rain Garden</div>
+          </div>
+          <div class="palette-benefit">A shallow planted depression using Cyperus papyrus or Canna lilies absorbs 40,000+ litres per storm event. Eliminates the need for municipal drainage in most scenarios.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline">
+  <div class="container">
+    <div class="section-eyebrow">Deployment</div>
+    <h2 class="section-title reveal">Phase Rollout<br>Strategy</h2>
+    <div class="timeline-track">
+      <div class="timeline-item reveal">
+        <div class="timeline-phase">Phase 01</div>
+        <div class="timeline-title">The Alpha Sandbox</div>
+        <div class="timeline-period">Months 1–3 · Internal</div>
+        <div class="timeline-desc">Full internal QA of the 3D WebGL engine, financial calculator logic, and Maji-Map GIS backend. Drone-based concrete-to-soil ratio audit of South C as the primary test zone. Engineer onboarding of first 20 vendor partners.</div>
+        <div class="timeline-tags">
+          <span class="timeline-tag">3D Engine QA</span>
+          <span class="timeline-tag">Financial Logic</span>
+          <span class="timeline-tag">GIS Setup</span>
+          <span class="timeline-tag">Vendor Onboarding</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal reveal-delay-1">
+        <div class="timeline-phase">Phase 02</div>
+        <div class="timeline-title">Beta Local — Nairobi South C</div>
+        <div class="timeline-period">Months 4–6 · Closed Beta</div>
+        <div class="timeline-desc">Platform goes live exclusively in South C. Community members begin reporting on Maji-Map. First Green Army bookings processed. Real-world BoQ data calibrated against actual supplier quotes. Feedback loops established with county planners at City Hall.</div>
+        <div class="timeline-tags">
+          <span class="timeline-tag">Live Crowdsourcing</span>
+          <span class="timeline-tag">Green Army Pilot</span>
+          <span class="timeline-tag">BoQ Calibration</span>
+          <span class="timeline-tag">NCC Liaison</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal reveal-delay-2">
+        <div class="timeline-phase">Phase 03</div>
+        <div class="timeline-title">The National Push</div>
+        <div class="timeline-period">Months 7–9 · Public Launch</div>
+        <div class="timeline-desc">Full public launch across Kenya. Aggressive targeting of property developers, architectural firms, and homeowner associations. SMS alert system activated nationwide. Mombasa, Kisumu, and Nakuru added as secondary coverage zones.</div>
+        <div class="timeline-tags">
+          <span class="timeline-tag">National Launch</span>
+          <span class="timeline-tag">SMS Alerts</span>
+          <span class="timeline-tag">Developer Outreach</span>
+          <span class="timeline-tag">Multi-city</span>
+        </div>
+      </div>
+      <div class="timeline-item reveal reveal-delay-3">
+        <div class="timeline-phase">Phase 04</div>
+        <div class="timeline-title">API Opening + ML Upgrade</div>
+        <div class="timeline-period">Months 10–12 · Enterprise</div>
+        <div class="timeline-desc">Public API released for county governments and real estate platforms. Machine learning flood prediction model deployed—automatically analyzing weather patterns and dispatching preemptive alerts 72 hours before localized flood events. Ethical data licensing to urban planning NGOs begins.</div>
+        <div class="timeline-tags">
+          <span class="timeline-tag">Public API</span>
+          <span class="timeline-tag">ML Flood Model</span>
+          <span class="timeline-tag">Data Licensing</span>
+          <span class="timeline-tag">County Integrations</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section id="techstack">
+  <div class="container">
+    <div class="section-eyebrow">Architecture</div>
+    <h2 class="section-title reveal">Technical Stack<br>& Infrastructure</h2>
+    <table class="tech-table">
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Technology</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="tech-component">Frontend Framework</td><td class="tech-name">Next.js (App Router)</td><td class="tech-purpose">Server-side rendering, instant loading, elite SEO optimization</td></tr>
+        <tr><td class="tech-component">3D Rendering</td><td class="tech-name">Three.js / WebGL</td><td class="tech-purpose">Hardware-accelerated architectural models, LOD optimization</td></tr>
+        <tr><td class="tech-component">Animation Engine</td><td class="tech-name">GSAP + Framer Motion</td><td class="tech-purpose">Cinematic physics-based transitions simulating water flow</td></tr>
+        <tr><td class="tech-component">State Management</td><td class="tech-name">Zustand + React Query</td><td class="tech-purpose">Efficient global state, server state caching and sync</td></tr>
+        <tr><td class="tech-component">Backend API</td><td class="tech-name">Node.js + GraphQL (Apollo)</td><td class="tech-purpose">Efficient data fetching on low-bandwidth mobile networks</td></tr>
+        <tr><td class="tech-component">Primary Database</td><td class="tech-name">PostgreSQL + PostGIS</td><td class="tech-purpose">Relational data with full geospatial query capability</td></tr>
+        <tr><td class="tech-component">GIS Mapping</td><td class="tech-name">Mapbox GL JS</td><td class="tech-purpose">Vector tile rendering, heatmaps, custom flood zone overlays</td></tr>
+        <tr><td class="tech-component">Authentication</td><td class="tech-name">JWT + OAuth 2.0</td><td class="tech-purpose">Secure token-based auth with Google Sign-In option</td></tr>
+        <tr><td class="tech-component">AI Layer</td><td class="tech-name">Anthropic Claude API</td><td class="tech-purpose">Conversational flood risk intelligence and BoQ generation</td></tr>
+        <tr><td class="tech-component">SMS Alerts</td><td class="tech-name">Africa's Talking API</td><td class="tech-purpose">Kenya-focused SMS push in English and Swahili</td></tr>
+        <tr><td class="tech-component">Frontend Hosting</td><td class="tech-name">Vercel (Edge Network)</td><td class="tech-purpose">Global CDN with Kenya PoP for sub-2.5s first load</td></tr>
+        <tr><td class="tech-component">Backend Hosting</td><td class="tech-name">AWS / GCP</td><td class="tech-purpose">Auto-scaling backend, PostGIS-optimized instances</td></tr>
+        <tr><td class="tech-component">CI/CD Pipeline</td><td class="tech-name">GitHub Actions</td><td class="tech-purpose">Automated build, test, and zero-downtime deployment</td></tr>
+        <tr><td class="tech-component">Input Validation</td><td class="tech-name">Zod</td><td class="tech-purpose">End-to-end type-safe schema validation</td></tr>
+        <tr><td class="tech-component">Offline Support</td><td class="tech-name">PWA + Service Workers</td><td class="tech-purpose">Offline-first caching for low-connectivity regions</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section id="final-cta">
+  <div class="container">
+    <div class="section-eyebrow" style="justify-content:center;">Kenya's Urban Future</div>
+    <h2 class="cta-title">Every plot.<br><span style="color:var(--green-primary);">A sponge.</span></h2>
+    <p class="cta-subtitle">Join 3,500 Green Army members, 40+ verified vendors, and a growing community of Kenyan developers committed to ending the concrete crisis.</p>
+    <div class="cta-buttons">
+      <button class="btn-primary" onclick="showToast('Welcome to Project Permeate! Getting started...')">JOIN THE PLATFORM</button>
+      <button class="btn-outline" onclick="showToast('Downloading technical whitepaper...')">DOWNLOAD WHITEPAPER</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#hero" class="nav-logo"><div class="nav-logo-dot"></div>PERMEATE</a>
+        <p>Intelligent urban permeability infrastructure platform. Transitioning Kenyan cities from grey to green, one plot at a time.</p>
+      </div>
+      <div>
+        <div class="footer-col-title">Platform</div>
+        <ul class="footer-links">
+          <li><a href="#engine">3D Blueprint Engine</a></li>
+          <li><a href="#finance">Financial Calculator</a></li>
+          <li><a href="#majimap">Maji-Map GIS</a></li>
+          <li><a href="#marketplace">Marketplace</a></li>
+          <li><a href="#ai-module">Permeate AI</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">Resources</div>
+        <ul class="footer-links">
+          <li><a href="#">Technical Whitepaper</a></li>
+          <li><a href="#">Developer API Docs</a></li>
+          <li><a href="#">Green Army Programme</a></li>
+          <li><a href="#">Vendor Application</a></li>
+          <li><a href="#">County Partnerships</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-col-title">Legal & Data</div>
+        <ul class="footer-links">
+          <li><a href="#">Data Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Ethical Data Charter</a></li>
+          <li><a href="#">Open Data License</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 PROJECT PERMEATE. ALL RIGHTS RESERVED. NAIROBI, KENYA.</div>
+      <div class="footer-credit">Built for the <span>Nairobi River Regeneration Programme</span></div>
+    </div>
+  </div>
+</footer>
+
+<!-- REPORT MODAL -->
+<div class="modal-bg" id="report-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeReportModal()">✕</button>
+    <div class="modal-title">Report an Issue</div>
+    <div class="modal-sub">Your report will be verified by community members before appearing on Maji-Map.</div>
+    <select>
+      <option>Blocked Culvert / Drain</option>
+      <option>Stagnant Water / Flooding</option>
+      <option>Illegal Concrete Dumping</option>
+      <option>Damaged Bioswale</option>
+      <option>Erosion / Soil Exposure</option>
+    </select>
+    <select>
+      <option>South C, Nairobi</option>
+      <option>Eastleigh, Nairobi</option>
+      <option>Mathare Valley</option>
+      <option>Kibera</option>
+      <option>Industrial Area</option>
+      <option>Westlands</option>
+      <option>Other (specify in description)</option>
+    </select>
+    <textarea placeholder="Describe the issue. Add any details that will help the community verify your report..."></textarea>
+    <button class="calculate-btn" onclick="submitReport()">SUBMIT REPORT →</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// === CURSOR ===
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let cx=0,cy=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  cx=e.clientX; cy=e.clientY;
+  cursor.style.left=(cx-6)+'px'; cursor.style.top=(cy-6)+'px';
+});
+function animateRing(){
+  rx+=(cx-rx)*0.12; ry+=(cy-ry)*0.12;
+  cursorRing.style.left=(rx-18)+'px'; cursorRing.style.top=(ry-18)+'px';
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+document.querySelectorAll('button,a,.vendor-card,.palette-card,.toggle,.rain-btn,.map-layer-btn,.preset-btn,.tab-btn').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.transform='scale(2)';cursorRing.style.transform='scale(1.5)';cursorRing.style.borderColor='var(--green-primary)';});
+  el.addEventListener('mouseleave',()=>{cursor.style.transform='scale(1)';cursorRing.style.transform='scale(1)';cursorRing.style.borderColor='rgba(0,230,118,0.5)';});
+});
+
+// === LOADER ===
+const loaderBar=document.getElementById('loader-bar');
+const loaderText=document.getElementById('loader-text');
+const msgs=['INITIALIZING SPATIAL ENGINE...','LOADING GIS DATASETS...','CALIBRATING KSH MARKET RATES...','CONNECTING VENDOR API...','RENDERING 3D MODELS...','PERMEATE READY'];
+let prog=0,msgI=0;
+const loaderInterval=setInterval(()=>{
+  prog+=Math.random()*8+3;
+  if(prog>100)prog=100;
+  loaderBar.style.width=prog+'%';
+  if(prog>msgI*18 && msgI<msgs.length){loaderText.textContent=msgs[msgI];msgI++;}
+  if(prog>=100){
+    clearInterval(loaderInterval);
+    setTimeout(()=>{
+      document.getElementById('loader').classList.add('hidden');
+      startHeroCanvas();
+      animateCounters();
+      initThreeJS();
+      initMajiMap();
+      initAIResponse();
+    },600);
+  }
+},80);
+
+// === NAVBAR SCROLL ===
+window.addEventListener('scroll',()=>{
+  const nav=document.getElementById('navbar');
+  nav.classList.toggle('scrolled',window.scrollY>60);
+});
+
+// === HERO CANVAS — Particle Rain System ===
+let heroCtx,heroW,heroH,particles=[];
+function startHeroCanvas(){
+  const canvas=document.getElementById('hero-canvas');
+  heroCtx=canvas.getContext('2d');
+  resizeHero();
+  window.addEventListener('resize',resizeHero);
+  for(let i=0;i<120;i++)particles.push(newParticle());
+  animateHero();
+}
+function resizeHero(){
+  const canvas=document.getElementById('hero-canvas');
+  heroW=canvas.width=canvas.offsetWidth;
+  heroH=canvas.height=canvas.offsetHeight;
+}
+function newParticle(){
+  return{x:Math.random()*heroW,y:Math.random()*heroH,vx:(Math.random()-0.5)*0.3,vy:Math.random()*0.8+0.3,len:Math.random()*15+8,alpha:Math.random()*0.4+0.1,width:Math.random()*0.8+0.3};
+}
+function animateHero(){
+  heroCtx.clearRect(0,0,heroW,heroH);
+  particles.forEach(p=>{
+    heroCtx.save();
+    heroCtx.globalAlpha=p.alpha;
+    heroCtx.strokeStyle='#00e676';
+    heroCtx.lineWidth=p.width;
+    heroCtx.beginPath();
+    heroCtx.moveTo(p.x,p.y);
+    heroCtx.lineTo(p.x+p.vx*10,p.y+p.len);
+    heroCtx.stroke();
+    heroCtx.restore();
+    p.y+=p.vy; p.x+=p.vx;
+    if(p.y>heroH+20)Object.assign(p,{x:Math.random()*heroW,y:-20,...newParticle()});
+  });
+  requestAnimationFrame(animateHero);
+}
+
+// === COUNTER ANIMATION ===
+function animateCounters(){
+  document.querySelectorAll('[data-count]').forEach(el=>{
+    const target=+el.dataset.count;
+    let curr=0;
+    const step=target/60;
+    const iv=setInterval(()=>{
+      curr+=step;
+      if(curr>=target){curr=target;clearInterval(iv);}
+      el.textContent=Math.round(curr).toLocaleString();
+    },25);
+  });
+}
+
+// === THREE.JS 3D ENGINE ===
+let threeScene,threeCamera,threeRenderer,threeGroup;
+let threeLayers=[];
+let rainParticles=null,rainGeom=null,rainMat=null;
+let rainActive=false,rainCount=0;
+
+function initThreeJS(){
+  const canvas=document.getElementById('three-canvas');
+  const container=document.getElementById('threejs-viewport');
+  const W=container.clientWidth,H=container.clientHeight;
+  threeScene=new THREE.Scene();
+  threeScene.background=new THREE.Color(0x060b10);
+  threeScene.fog=new THREE.Fog(0x060b10,8,20);
+  threeCamera=new THREE.PerspectiveCamera(45,W/H,0.1,100);
+  threeCamera.position.set(4,3,5);
+  threeCamera.lookAt(0,0.5,0);
+  threeRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  threeRenderer.setSize(W,H);
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  threeRenderer.shadowMap.enabled=true;
+
+  // Lights
+  const ambient=new THREE.AmbientLight(0x334433,0.8);
+  threeScene.add(ambient);
+  const dirLight=new THREE.DirectionalLight(0x00ff88,1.5);
+  dirLight.position.set(3,6,4);
+  dirLight.castShadow=true;
+  threeScene.add(dirLight);
+  const fillLight=new THREE.DirectionalLight(0x0044ff,0.3);
+  fillLight.position.set(-3,2,-2);
+  threeScene.add(fillLight);
+
+  threeGroup=new THREE.Group();
+  threeScene.add(threeGroup);
+
+  // Layer configs: [name, height, y, color, roughness]
+  const layerDefs=[
+    {name:'grass',h:0.12,y:1.14,col:0x4caf50,rough:0.9},
+    {name:'sand',h:0.08,y:1.0,col:0xc8a87a,rough:0.95},
+    {name:'aggregate',h:0.35,y:0.65,col:0x8a8a8a,rough:0.98},
+    {name:'geotextile',h:0.02,y:0.47,col:0xffeb99,rough:0.7},
+    {name:'soil',h:0.50,y:0.10,col:0x6d4c41,rough:1.0},
+  ];
+  layerDefs.forEach((def,i)=>{
+    const geo=new THREE.BoxGeometry(3,def.h,2);
+    const mat=new THREE.MeshStandardMaterial({color:def.col,roughness:def.rough,metalness:0.05});
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.position.set(0,def.y,0);
+    mesh.castShadow=true;mesh.receiveShadow=true;
+    threeGroup.add(mesh);
+    threeLayers.push(mesh);
+  });
+
+  // Grid lines overlay
+  const gridHelper=new THREE.GridHelper(6,20,0x00e676,0x112211);
+  gridHelper.position.y=-0.01;
+  threeScene.add(gridHelper);
+
+  // Axes subtle
+  const axesMat=new THREE.LineBasicMaterial({color:0x00e676,transparent:true,opacity:0.3});
+  [[-1.6,0],[1.6,0],[0,-1.1],[0,1.1]].forEach(([x,z])=>{
+    const pts=[new THREE.Vector3(x,0,z),new THREE.Vector3(x,1.2,z)];
+    const axisGeo=new THREE.BufferGeometry().setFromPoints(pts);
+    threeScene.add(new THREE.Line(axisGeo,axesMat));
+  });
+
+  setRain('storm',document.querySelector('.rain-btn.active'));
+  animateThree();
+
+  // Orbit controls (manual)
+  let mouseDown=false,lastX=0,lastY=0;
+  canvas.addEventListener('mousedown',e=>{mouseDown=true;lastX=e.clientX;lastY=e.clientY;});
+  window.addEventListener('mouseup',()=>{mouseDown=false;});
+  window.addEventListener('mousemove',e=>{
+    if(!mouseDown)return;
+    const dx=e.clientX-lastX,dy=e.clientY-lastY;
+    lastX=e.clientX;lastY=e.clientY;
+    threeGroup.rotation.y+=dx*0.008;
+    threeGroup.rotation.x+=dy*0.005;
+    threeGroup.rotation.x=Math.max(-0.4,Math.min(0.4,threeGroup.rotation.x));
+  });
+}
+
+function toggleLayer(i,el){
+  const toggle=el.querySelector('.toggle')||document.getElementById('layer-'+i);
+  const isOn=toggle.classList.toggle('on');
+  if(threeLayers[i]){
+    threeLayers[i].visible=isOn;
+    threeLayers[i].material.transparent=!isOn;
+    threeLayers[i].material.opacity=isOn?1:0;
+  }
+  // update absorption bars
+  const vals=[92,78,65,40];
+  const inactive=[0.2,0.15,0.12,0.08];
+  document.getElementById('abs-'+i).style.width=(isOn?vals[i]:vals[i]*0.1)+'%';
+  document.getElementById('abs-v'+i).textContent=(isOn?vals[i]:Math.round(vals[i]*0.1))+'%';
+}
+
+let rainLevel=0;
+function setRain(level,el){
+  document.querySelectorAll('.rain-btn').forEach(b=>b.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const fills={off:0,light:30,heavy:65,storm:95};
+  const counts={off:0,light:400,heavy:1200,storm:3000};
+  document.getElementById('rain-fill').style.width=(fills[level]||0)+'%';
+  rainCount=counts[level]||0;
+  rainLevel=counts[level]||0;
+  rainActive=rainCount>0;
+  if(rainActive&&!rainParticles){createRainParticles();}
+  if(!rainActive&&rainParticles){threeScene.remove(rainParticles);rainParticles=null;}
+  if(rainActive&&rainParticles){
+    rainGeom.setAttribute('count',rainCount);
+  }
+  // Update absorption based on rain intensity
+  const intensities={off:[0,0,0,0],light:[30,22,18,8],heavy:[72,60,48,28],storm:[92,78,65,40]};
+  const vals=intensities[level]||[0,0,0,0];
+  vals.forEach((v,i)=>{
+    document.getElementById('abs-'+i).style.width=v+'%';
+    document.getElementById('abs-v'+i).textContent=v+'%';
+  });
+}
+
+function createRainParticles(){
+  const n=3000;
+  const positions=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    positions[i*3]=( Math.random()-0.5)*6;
+    positions[i*3+1]=Math.random()*5+1;
+    positions[i*3+2]=(Math.random()-0.5)*4;
+  }
+  rainGeom=new THREE.BufferGeometry();
+  rainGeom.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  rainMat=new THREE.PointsMaterial({color:0x00b0ff,size:0.04,transparent:true,opacity:0.7});
+  rainParticles=new THREE.Points(rainGeom,rainMat);
+  threeScene.add(rainParticles);
+}
+
+function animateThree(){
+  requestAnimationFrame(animateThree);
+  if(threeGroup){threeGroup.rotation.y+=0.003;}
+  if(rainParticles&&rainActive){
+    const pos=rainParticles.geometry.attributes.position.array;
+    const displayCount=Math.min(rainLevel,3000);
+    for(let i=0;i<displayCount*3;i+=3){
+      pos[i+1]-=0.04*(rainLevel/1200);
+      if(pos[i+1]<-0.5)pos[i+1]=5+Math.random()*2;
+    }
+    rainParticles.geometry.attributes.position.needsUpdate=true;
+  }
+  threeRenderer.render(threeScene,threeCamera);
+}
+
+// === MAJI-MAP CANVAS ===
+function initMajiMap(){
+  const canvas=document.getElementById('maji-canvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth;
+  canvas.height=canvas.offsetHeight;
+  const W=canvas.width,H=canvas.height;
+  let mapMode='heatmap';
+
+  const zones=[
+    {x:0.25,y:0.3,r:90,score:0.12,label:'Mathare'},
+    {x:0.5,y:0.45,r:110,score:0.18,label:'Eastleigh'},
+    {x:0.7,y:0.35,r:75,score:0.25,label:'South C'},
+    {x:0.4,y:0.62,r:85,score:0.65,label:'Westlands'},
+    {x:0.6,y:0.65,r:70,score:0.72,label:'Karen'},
+    {x:0.2,y:0.6,r:60,score:0.35,label:'Kibera'},
+    {x:0.8,y:0.55,r:65,score:0.45,label:'Langata'},
+  ];
+  const reports=[
+    {x:0.25,y:0.28,type:'flood',verified:3,total:5},
+    {x:0.47,y:0.44,type:'drain',verified:4,total:4},
+    {x:0.68,y:0.38,type:'flood',verified:2,total:6},
+    {x:0.38,y:0.60,type:'dump',verified:1,total:3},
+    {x:0.55,y:0.70,type:'drain',verified:5,total:5},
+  ];
+
+  function scoreColor(s,alpha=0.4){
+    if(s<0.3)return `rgba(255,23,68,${alpha})`;
+    if(s<0.6)return `rgba(255,171,0,${alpha})`;
+    return `rgba(0,230,118,${alpha})`;
+  }
+
+  function drawMap(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#060b10';ctx.fillRect(0,0,W,H);
+    // Grid
+    ctx.strokeStyle='rgba(0,230,118,0.06)';ctx.lineWidth=1;
+    for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    // Road network sim
+    ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(0,H*0.45);ctx.lineTo(W,H*0.5);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W*0.5,0);ctx.lineTo(W*0.48,H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,H*0.7);ctx.lineTo(W,H*0.65);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(W*0.3,0);ctx.lineTo(W*0.25,H);ctx.stroke();
+
+    if(mapMode==='heatmap'||mapMode==='flood'){
+      zones.forEach(z=>{
+        const grd=ctx.createRadialGradient(z.x*W,z.y*H,0,z.x*W,z.y*H,z.r);
+        grd.addColorStop(0,scoreColor(z.score,mapMode==='flood'?0.6:0.45));
+        grd.addColorStop(1,'rgba(0,0,0,0)');
+        ctx.fillStyle=grd;
+        ctx.beginPath();ctx.arc(z.x*W,z.y*H,z.r,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,0.65)';
+        ctx.font='bold 11px JetBrains Mono, monospace';
+        ctx.textAlign='center';
+        ctx.fillText(z.label,z.x*W,z.y*H+4);
+        ctx.font='10px JetBrains Mono, monospace';
+        ctx.fillStyle=scoreColor(z.score,1);
+        ctx.fillText(Math.round(z.score*100)+'%',z.x*W,z.y*H+18);
+      });
+    }
+    if(mapMode==='reports'||mapMode==='heatmap'){
+      reports.forEach(r=>{
+        const isVerified=r.verified===r.total;
+        const pulsephase=(Date.now()/800)%1;
+        const pulseR=8+pulsephase*10;
+        ctx.beginPath();ctx.arc(r.x*W,r.y*H,pulseR,0,Math.PI*2);
+        ctx.fillStyle=isVerified?`rgba(255,23,68,${0.3*(1-pulsephase)})`:`rgba(0,176,255,${0.2*(1-pulsephase)})`;
+        ctx.fill();
+        ctx.beginPath();ctx.arc(r.x*W,r.y*H,8,0,Math.PI*2);
+        ctx.fillStyle=isVerified?'rgba(255,23,68,0.9)':'rgba(0,176,255,0.9)';
+        ctx.fill();
+        ctx.fillStyle='white';ctx.font='bold 9px sans-serif';ctx.textAlign='center';
+        ctx.fillText(r.verified+'/'+r.total,r.x*W,r.y*H+3);
+      });
+    }
+    // Center marker
+    ctx.beginPath();ctx.arc(W*0.5,H*0.45,5,0,Math.PI*2);
+    ctx.fillStyle='var(--green-primary)';ctx.fill();
+    ctx.fillStyle='rgba(0,230,118,0.2)';
+    ctx.beginPath();ctx.arc(W*0.5,H*0.45,15,0,Math.PI*2);ctx.fill();
+  }
+
+  function animateMap(){drawMap();requestAnimationFrame(animateMap);}
+  animateMap();
+
+  window.setMapLayer=function(mode,el){
+    mapMode=mode;
+    document.querySelectorAll('.map-layer-btn').forEach(b=>b.classList.remove('active'));
+    if(el)el.classList.add('active');
+  };
+}
+
+// === FINANCIAL ENGINE ===
+let systemType='premium';
+function setSystem(type){
+  systemType=type;
+  document.getElementById('sys-basic').classList.toggle('active',type==='basic');
+  document.getElementById('sys-premium').classList.toggle('active',type==='premium');
+}
+function setPlot(w,l){
+  document.getElementById('plot-w').value=w;
+  document.getElementById('plot-l').value=l;
+  document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+function calculateFinance(){
+  const w=+document.getElementById('plot-w').value||50;
+  const l=+document.getElementById('plot-l').value||100;
+  const cov=(+document.getElementById('coverage').value||60)/100;
+  const soilFactor=+document.getElementById('soil-type').value||0.85;
+  const sqFt=w*l*cov;
+  const sqM=sqFt*0.0929;
+  const isPremium=systemType==='premium';
+
+  const prices={
+    geotextile:{unit:'sqm',qty:sqM,rate:isPremium?165:135,label:'Non-woven Geotextile'},
+    gravel:{unit:'m³',qty:sqM*0.2*soilFactor,rate:isPremium?3200:2800,label:'Crushed Stone Aggregate'},
+    pavers:{unit:'sqm',qty:sqM,rate:isPremium?1850:1200,label:isPremium?'Premium Grass Lattice Pavers':'Standard Grass Pavers'},
+    sand:{unit:'m³',qty:sqM*0.04,rate:1800,label:'Fine Sand Bedding'},
+    labour:{unit:'sqm',qty:sqM,rate:isPremium?480:320,label:'Installation Labour'},
+    transport:{unit:'fixed',qty:1,rate:8500,label:'Delivery & Transport'},
+  };
+  if(isPremium){prices.tank={unit:'unit',qty:1,rate:22000,label:'5,000L Rain Harvesting Tank'};}
+
+  let total=0;
+  const rows=Object.values(prices).map(p=>{
+    const cost=Math.round(p.qty*p.rate);total+=cost;
+    return{...p,cost,qty:Math.round(p.qty*10)/10};
+  });
+
+  document.getElementById('total-cost').textContent='Ksh '+total.toLocaleString();
+  document.getElementById('boq-breakdown').innerHTML=rows.map(r=>`
+    <div class="breakdown-row">
+      <span class="breakdown-item">${r.label} (${r.qty} ${r.unit})</span>
+      <span class="breakdown-val">Ksh ${r.cost.toLocaleString()}</span>
+    </div>`).join('');
+
+  const cabroRate=850;
+  const cabroTotal=Math.round(sqM*cabroRate);
+  document.getElementById('cabro-price').textContent='Ksh '+cabroTotal.toLocaleString();
+  document.getElementById('perm-price').textContent='Ksh '+total.toLocaleString();
+
+  const annualSaving=Math.round(sqM*280);
+  const floodAvoidance=Math.round(sqM*120);
+  const roi5yr=(annualSaving+floodAvoidance)*5;
+  const netRoi=roi5yr-total;
+  document.getElementById('roi-value').textContent=(netRoi>0?'+ ':'- ')+'Ksh '+(Math.abs(netRoi)).toLocaleString();
+  document.getElementById('roi-breakdown').innerHTML=`
+    <div class="breakdown-row"><span class="breakdown-item">Annual water bill savings</span><span class="breakdown-val" style="color:var(--green-primary);">Ksh ${annualSaving.toLocaleString()}/yr</span></div>
+    <div class="breakdown-row"><span class="breakdown-item">Flood damage avoidance</span><span class="breakdown-val" style="color:var(--green-primary);">Ksh ${floodAvoidance.toLocaleString()}/yr</span></div>
+    <div class="breakdown-row"><span class="breakdown-item">Property value uplift (est.)</span><span class="breakdown-val" style="color:var(--green-primary);">+ Ksh ${Math.round(total*0.15).toLocaleString()}</span></div>
+    <div class="breakdown-row"><span class="breakdown-item">Payback period</span><span class="breakdown-val">${(total/(annualSaving+floodAvoidance)).toFixed(1)} years</span></div>
+  `;
+  showToast('Ksh quotation generated successfully!');
+}
+
+// === AI ASSISTANT ===
+function initAIResponse(){
+  setTimeout(()=>{
+    const el=document.getElementById('first-ai-response');
+    if(el)el.innerHTML=`For a 50×100 plot in South C, I recommend a <strong>Zone A Rain Garden</strong> at the lowest corner, combined with a <strong>perforated driveway system</strong>. South C's flood risk score is <strong style="color:var(--red-danger)">78/100</strong> — one of Nairobi's highest. Estimated cost: <strong style="color:var(--green-primary)">Ksh 142,000–185,000</strong> for full permeable retrofit. Expected payback: <strong>3.8 years</strong> via water savings and flood damage prevention. Would you like me to generate a full BoQ?`;
+  },2000);
+}
+
+async function sendAI(){
+  const input=document.getElementById('ai-input');
+  const msg=input.value.trim();
+  if(!msg)return;
+  input.value='';
+  const msgs=document.getElementById('ai-messages');
+
+  // User message
+  const userDiv=document.createElement('div');
+  userDiv.className='ai-msg user';
+  userDiv.textContent=msg;
+  msgs.appendChild(userDiv);
+
+  // Thinking indicator
+  const thinkDiv=document.createElement('div');
+  thinkDiv.className='ai-msg thinking';
+  thinkDiv.innerHTML='<div class="typing-dots"><span></span><span></span><span></span></div>';
+  msgs.appendChild(thinkDiv);
+  msgs.scrollTop=msgs.scrollHeight;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`You are Permeate AI, an expert urban permeability advisor for Kenyan cities. You help users understand: permeable infrastructure solutions, flood risk analysis, Kenyan shilling pricing for materials (geotextile ~Ksh 150/sqm, crushed stone ~Ksh 2800/tonne, grass lattice pavers ~Ksh 1200-1850/sqm), bioswale design, rain garden planting with Kenyan species (Cyperus papyrus, Canna lilies, Vetiver grass), the Green Army programme, and NCC building regulations. Keep responses concise, practical, and include Ksh pricing where relevant. Use data about Nairobi neighborhoods (South C, Mathare, Eastleigh, Kibera are high-risk). Always be helpful and Kenya-specific.`,
+        messages:[{role:'user',content:msg}]
+      })
+    });
+    const data=await res.json();
+    thinkDiv.remove();
+    const botDiv=document.createElement('div');
+    botDiv.className='ai-msg bot';
+    const text=data.content?.[0]?.text||'I could not fetch a response. Please check your connection and try again.';
+    botDiv.innerHTML=text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    msgs.appendChild(botDiv);
+    msgs.scrollTop=msgs.scrollHeight;
+  }catch(e){
+    thinkDiv.remove();
+    const errDiv=document.createElement('div');
+    errDiv.className='ai-msg bot';
+    errDiv.textContent='Connection error. Please ensure you are connected to the internet and try again.';
+    msgs.appendChild(errDiv);
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+}
+
+// === UTILITIES ===
+function analyzeNeighborhood(){
+  const val=document.getElementById('hero-input').value||'your neighborhood';
+  showToast(`Analyzing flood risk for ${val}...`);
+  setTimeout(()=>document.getElementById('majimap').scrollIntoView({behavior:'smooth'}),800);
+}
+
+function openReportModal(){document.getElementById('report-modal').classList.add('open');}
+function closeReportModal(){document.getElementById('report-modal').classList.remove('open');}
+document.getElementById('report-modal').addEventListener('click',function(e){if(e.target===this)closeReportModal();});
+
+function submitReport(){
+  closeReportModal();
+  showToast('Report submitted! Community verification in progress.');
+}
+
+function switchTab(id,el){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+function exportDXF(){showToast('Generating PDF + DXF technical drawings...');}
+
+let toastTimeout;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout=setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+// === SCROLL REVEAL ===
+const revealEls=document.querySelectorAll('.reveal');
+const revealObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+},{threshold:0.1});
+revealEls.forEach(el=>revealObs.observe(el));
+
+// === KEYBOARD SHORTCUTS ===
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.activeElement===document.getElementById('ai-input'))sendAI();
+  if(e.key==='Escape')closeReportModal();
+});
+
+// === RESPONSIVE THREE.JS ===
+window.addEventListener('resize',()=>{
+  if(!threeRenderer)return;
+  const c=document.getElementById('threejs-viewport');
+  const W=c.clientWidth,H=c.clientHeight;
+  threeCamera.aspect=W/H;
+  threeCamera.updateProjectionMatrix();
+  threeRenderer.setSize(W,H);
+});
+</script>
+</body>
+</html>
